@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamFlix Player</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+
+        .player-container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .video-wrapper {
+            flex: 1;
+            position: relative;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .video-player {
+            width: 100%;
+            max-width: 1200px;
+            height: auto;
+            max-height: 80vh;
+        }
+
+        .player-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 100%);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .control-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .control-btn:hover {
+            transform: scale(1.2);
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 6px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .progress {
+            height: 100%;
+            background: #e50914;
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.1s;
+        }
+
+        .time-display {
+            font-size: 14px;
+            min-width: 100px;
+        }
+
+        .movie-info {
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .movie-info h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .movie-info p {
+            color: #ccc;
+            line-height: 1.6;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.5);
+            border: none;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(0,0,0,0.8);
+        }
+
+        @media (max-width: 768px) {
+            .player-controls {
+                padding: 10px;
+                gap: 10px;
+            }
+            
+            .control-btn {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="player-container">
+        <button class="back-btn" onclick="window.close()">
+            <i class="fas fa-arrow-left"></i> Back
+        </button>
+
+        <div class="video-wrapper">
+            <video class="video-player" id="videoPlayer" controls>
+                <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+
+            <div class="player-controls">
+                <button class="control-btn" onclick="togglePlay()">
+                    <i class="fas fa-play" id="playPauseIcon"></i>
+                </button>
+                
+                <div class="progress-bar" onclick="seek(event)">
+                    <div class="progress" id="progressBar"></div>
+                </div>
+                
+                <span class="time-display" id="timeDisplay">0:00 / 0:00</span>
+                
+                <button class="control-btn" onclick="toggleMute()">
+                    <i class="fas fa-volume-up" id="volumeIcon"></i>
+                </button>
+                
+                <button class="control-btn" onclick="toggleFullscreen()">
+                    <i class="fas fa-expand"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="movie-info" id="movieInfo">
+            <!-- Movie info will be inserted here -->
+        </div>
+    </div>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        const video = document.getElementById('videoPlayer');
+        const progressBar = document.getElementById('progressBar');
+        const timeDisplay = document.getElementById('timeDisplay');
+        const playPauseIcon = document.getElementById('playPauseIcon');
+        const volumeIcon = document.getElementById('volumeIcon');
+
+        // Load movie info
+        const movieData = JSON.parse(localStorage.getItem('currentMovie')) || {
+            title: 'Sample Movie',
+            genre: 'Action',
+            year: 2023,
+            rating: 8.0,
+            description: 'This is a sample movie description. In a real application, this would contain detailed information about the selected movie.'
+        };
+
+        document.getElementById('movieInfo').innerHTML = `
+            <h1>${movieData.title}</h1>
+            <p>${movieData.genre} • ${movieData.year} • ⭐ ${movieData.rating}/10</p>
+            <p>${movieData.description}</p>
+        `;
+
+        // Video control functions
+        function togglePlay() {
+            if (video.paused) {
+                video.play();
+                playPauseIcon.className = 'fas fa-pause';
+            } else {
+                video.pause();
+                playPauseIcon.className = 'fas fa-play';
+            }
+        }
+
+        function seek(event) {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const pos = (event.clientX - rect.left) / rect.width;
+            video.currentTime = pos * video.duration;
+        }
+
+        function toggleMute() {
+            video.muted = !video.muted;
+            volumeIcon.className = video.muted ? 'fas fa-volume-mute' : 'fas fa-volume-up';
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Update progress bar
+        video.addEventListener('timeupdate', () => {
+            const progress = (video.currentTime / video.duration) * 100;
+            progressBar.style.width = progress + '%';
+            
+            const currentMinutes = Math.floor(video.currentTime / 60);
+            const currentSeconds = Math.floor(video.currentTime % 60).toString().padStart(2, '0');
+            const durationMinutes = Math.floor(video.duration / 60) || 0;
+            const durationSeconds = Math.floor(video.duration % 60).toString().padStart(2, '0') || '00';
+            
+            timeDisplay.textContent = `${currentMinutes}:${currentSeconds} / ${durationMinutes}:${durationSeconds}`;
+        });
+
+        // Update play/pause icon when video ends
+        video.addEventListener('ended', () => {
+            playPauseIcon.className = 'fas fa-play';
+        });
+    </script>
+</body>
+</html>
